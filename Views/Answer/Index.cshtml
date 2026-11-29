@@ -1,0 +1,221 @@
+@{
+    ViewData["Title"] = "Cevap Yönetimi (AJAX)";
+    var questions = ViewBag.Questions as List<SelectListItem> ?? new List<SelectListItem>();
+    var selectedQuestionId = (int)(ViewBag.SelectedQuestionId ?? 0);
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="m-0">Cevaplar (AJAX)</h3>
+                <div style="min-width: 240px;">
+                    <select class="form-control form-control-sm" id="filterQuestionId">
+                        <option value="0">Tüm Sorular</option>
+                        @foreach (var q in questions)
+                        {
+                            if (q.Value == selectedQuestionId.ToString())
+                            {
+                                <option value="@q.Value" selected>@q.Text</option>
+                            }
+                            else
+                            {
+                                <option value="@q.Value">@q.Text</option>
+                            }
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="ajaxResult" class="alert d-none"></div>
+                <table class="table table-hover" id="tbAnswers">
+                    <thead>
+                        <tr>
+                            <th>Soru</th>
+                            <th>Cevap</th>
+                            <th>Yazar</th>
+                            <th>Durum</th>
+                            <th>İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow">
+            <div class="card-header"><h3 id="formTitle">Cevap Ekle</h3></div>
+            <div class="card-body">
+                <input type="hidden" id="txtId" value="0" />
+                <div class="mb-3">
+                    <label>Soru</label>
+                    <select class="form-control" id="cbQuestionId">
+                        @foreach (var q in questions)
+                        {
+                            if (q.Value == selectedQuestionId.ToString())
+                            {
+                                <option value="@q.Value" selected>@q.Text</option>
+                            }
+                            else
+                            {
+                                <option value="@q.Value">@q.Text</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label>Cevap İçeriği</label>
+                    <textarea rows="4" class="form-control" id="txtContent" placeholder="Cevabınızı yazınız..."></textarea>
+                </div>
+                <div class="mb-3 form-check">
+                    <input type="checkbox" class="form-check-input" id="chkIsAccepted" />
+                    <label class="form-check-label" for="chkIsAccepted">Kabul Edilen Cevap</label>
+                </div>
+            </div>
+            <div class="card-footer">
+                <button class="btn btn-primary btn-sm" id="btnKaydet">Kaydet</button>
+                <button class="btn btn-secondary btn-sm" id="btnVazgec">Vazgeç</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            function escapeHtml(text) {
+                return $("<div>").text(text || "").html();
+            }
+
+            function showAlert(status, message) {
+                var box = $("#ajaxResult");
+                box.removeClass("d-none alert-success alert-danger");
+                box.addClass(status ? "alert-success" : "alert-danger");
+                box.text(message);
+            }
+
+            function resetForm() {
+                $("#formTitle").text("Cevap Ekle");
+                $("#txtId").val("0");
+                $("#txtContent").val("");
+                $("#chkIsAccepted").prop("checked", false);
+            }
+
+            function getList() {
+                var filterId = $("#filterQuestionId").val();
+                $.ajax({
+                    url: "/Answer/List",
+                    method: "GET",
+                    data: { questionId: filterId },
+                    success: function (data) {
+                        renderTable(data);
+                    }
+                });
+            }
+
+            function renderTable(data) {
+                $("#tbAnswers tbody").empty();
+                var rows = "";
+                $.each(data, function (i, item) {
+                    var badge = item.isAccepted
+                        ? '<span class="badge bg-success text-white">Kabul Edildi</span>'
+                        : '<span class="badge bg-secondary text-white">Normal</span>';
+
+                    rows += "<tr>";
+                    rows += "<td>" + escapeHtml(item.questionTitle) + "</td>";
+                    rows += "<td>" + escapeHtml(item.content) + "</td>";
+                    rows += "<td>" + escapeHtml(item.userName) + "</td>";
+                    rows += "<td>" + badge + "</td>";
+                    rows += '<td class="text-nowrap">' +
+                        '<button class="btn btn-success btn-sm mr-1 btnAccept" data-id="' + item.id + '" title="Kabul Durumunu Değiştir"><i class="fas fa-check"></i></button>' +
+                        '<button class="btn btn-primary btn-sm mr-1 btnEdit" data-id="' + item.id + '">Düzenle</button>' +
+                        '<button class="btn btn-danger btn-sm btnDelete" data-id="' + item.id + '">Sil</button>' +
+                        "</td>";
+                    rows += "</tr>";
+                });
+                $("#tbAnswers tbody").append(rows);
+            }
+
+            getList();
+
+            $("#filterQuestionId").change(function () {
+                var val = $(this).val();
+                if (val > 0) {
+                    $("#cbQuestionId").val(val);
+                }
+                getList();
+            });
+
+            $("#btnKaydet").click(function () {
+                var answer = {
+                    Id: $("#txtId").val(),
+                    QuestionId: $("#cbQuestionId").val(),
+                    Content: $("#txtContent").val(),
+                    IsAccepted: $("#chkIsAccepted").is(":checked")
+                };
+
+                $.ajax({
+                    url: "/Answer/AddUpdate",
+                    method: "POST",
+                    data: answer,
+                    success: function (res) {
+                        showAlert(res.status, res.message);
+                        if (res.status) {
+                            resetForm();
+                            getList();
+                        }
+                    }
+                });
+            });
+
+            $(document).on("click", ".btnEdit", function () {
+                var id = $(this).attr("data-id");
+                $("#formTitle").text("Cevap Düzenle");
+                $.ajax({
+                    url: "/Answer/GetById/" + id,
+                    method: "GET",
+                    success: function (data) {
+                        $("#txtId").val(data.id);
+                        $("#cbQuestionId").val(data.questionId);
+                        $("#txtContent").val(data.content);
+                        $("#chkIsAccepted").prop("checked", data.isAccepted);
+                    }
+                });
+            });
+
+            $(document).on("click", ".btnDelete", function () {
+                var id = $(this).attr("data-id");
+                $.ajax({
+                    url: "/Answer/DeleteAjax/" + id,
+                    method: "POST",
+                    success: function (res) {
+                        showAlert(res.status, res.message);
+                        if (res.status) {
+                            getList();
+                        }
+                    }
+                });
+            });
+
+            $(document).on("click", ".btnAccept", function () {
+                var id = $(this).attr("data-id");
+                $.ajax({
+                    url: "/Answer/ToggleAccepted/" + id,
+                    method: "POST",
+                    success: function (res) {
+                        showAlert(res.status, res.message);
+                        if (res.status) {
+                            getList();
+                        }
+                    }
+                });
+            });
+
+            $("#btnVazgec").click(function () {
+                resetForm();
+            });
+        });
+    </script>
+}

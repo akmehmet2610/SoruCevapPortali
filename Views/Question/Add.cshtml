@@ -1,0 +1,43 @@
+@model QuestionModel
+@{
+    ViewData["Title"] = "Soru Ekle";
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header"><h3>Soru Ekle</h3></div>
+            <div class="card-body">
+                <form asp-action="Add" method="post">
+                    <div class="mb-3">
+                        <label asp-for="CategoryId"></label>
+                        <select asp-for="CategoryId" class="form-control" asp-items="@ViewBag.Categories"></select>
+                        <span class="text-danger" asp-validation-for="CategoryId"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Title"></label>
+                        <input class="form-control" asp-for="Title" />
+                        <span class="text-danger" asp-validation-for="Title"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Content"></label>
+                        <textarea class="form-control" asp-for="Content" rows="4"></textarea>
+                        <span class="text-danger" asp-validation-for="Content"></span>
+                    </div>
+                    <div class="mb-3">
+                        <input class="form-check-inline" asp-for="IsActive" />
+                        <label asp-for="IsActive"></label>
+                    </div>
+                    <div class="mb-3">
+                        <input type="submit" class="btn btn-outline-primary" value="Kaydet" />
+                        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

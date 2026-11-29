@@ -1,0 +1,58 @@
+@model List<QuestionModel>
+@{
+    ViewData["Title"] = "Sorular";
+}
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card shadow">
+            <div class="card-header"><h3>Sorular</h3></div>
+            <div class="card-body">
+                <a asp-controller="Question" asp-action="Add" class="btn btn-outline-primary mb-3">Yeni Soru Ekle</a>
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Id</th>
+                            <th>Başlık</th>
+                            <th>Kategori</th>
+                            <th>Soran</th>
+                            <th>Cevap Sayısı</th>
+                            <th>Durumu</th>
+                            <th>İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var question in Model)
+                        {
+                            <tr>
+                                <td>@question.Id</td>
+                                <td>@question.Title</td>
+                                <td><span class="badge bg-info text-white">@question.CategoryName</span></td>
+                                <td>@question.UserName</td>
+                                <td>@question.AnswerCount</td>
+                                <td>
+                                    @if (question.IsActive)
+                                    {
+                                        <span class="badge bg-success text-white">Aktif</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger text-white">Pasif</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a class="btn btn-outline-info btn-sm" asp-controller="Question" asp-action="Detail" asp-route-id="@question.Id">Detay</a>
+                                    <a class="btn btn-outline-primary btn-sm" asp-controller="Question" asp-action="Update" asp-route-id="@question.Id">Düzenle</a>
+                                    <a class="btn btn-outline-danger btn-sm" asp-controller="Question" asp-action="Delete" asp-route-id="@question.Id">Sil</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer">
+                Toplam Soru Sayısı : @Model.Count
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,54 @@
+@model QuestionModel
+@{
+    ViewData["Title"] = "Soru Detayı";
+    var answers = ViewBag.Answers as List<AnswerModel> ?? new List<AnswerModel>();
+}
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card shadow mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="m-0 font-weight-bold text-primary">@Model.Title</h4>
+                <span class="badge bg-info text-white">@Model.CategoryName</span>
+            </div>
+            <div class="card-body">
+                <p class="lead">@Model.Content</p>
+                <hr />
+                <small class="text-muted">Soran: <strong>@Model.UserName</strong> | Tarih: @Model.Created.ToString("dd.MM.yyyy HH:mm")</small>
+            </div>
+            <div class="card-footer">
+                <a asp-controller="Answer" asp-action="Index" asp-route-questionId="@Model.Id" class="btn btn-primary btn-sm">Cevapları Yönet / Cevap Yaz (AJAX)</a>
+                <a asp-action="Index" class="btn btn-secondary btn-sm">Sorulara Dön</a>
+            </div>
+        </div>
+
+        <div class="card shadow">
+            <div class="card-header">
+                <h5 class="m-0">Cevaplar (@answers.Count)</h5>
+            </div>
+            <div class="card-body">
+                @if (answers.Count == 0)
+                {
+                    <div class="alert alert-warning mb-0">Bu soruya henüz cevap yazılmamış.</div>
+                }
+                else
+                {
+                    @foreach (var ans in answers)
+                    {
+                        <div class="border rounded p-3 mb-3 @(ans.IsAccepted ? "border-success bg-light" : "")">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong>@ans.UserName</strong>
+                                @if (ans.IsAccepted)
+                                {
+                                    <span class="badge bg-success text-white">Kabul Edilen Cevap</span>
+                                }
+                            </div>
+                            <p class="mb-1">@ans.Content</p>
+                            <small class="text-muted">@ans.Created.ToString("dd.MM.yyyy HH:mm")</small>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
