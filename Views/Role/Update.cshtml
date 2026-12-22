@@ -1,0 +1,45 @@
+@model RoleModel
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Rol Düzenle";
+    var isCore = Model.Name == "Admin" || Model.Name == "Uye";
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header"><h3>Rol Düzenle</h3></div>
+            <div class="card-body">
+                <form asp-action="Update" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div class="mb-3">
+                        <label asp-for="Name"></label>
+                        @if (isCore)
+                        {
+                            <input asp-for="Name" class="form-control" readonly />
+                            <small class="text-muted">Sistem çekirdek rolünün adı değiştirilemez.</small>
+                        }
+                        else
+                        {
+                            <input asp-for="Name" class="form-control" />
+                        }
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Description"></label>
+                        <textarea asp-for="Description" rows="3" class="form-control"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <button type="submit" class="btn btn-primary">Güncelle</button>
+                        <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

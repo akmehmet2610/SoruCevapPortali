@@ -1,5 +1,6 @@
 @model QuestionModel
 @{
+    Layout = "_LayoutAdmin";
     ViewData["Title"] = "Soru Detayı";
     var answers = ViewBag.Answers as List<AnswerModel> ?? new List<AnswerModel>();
 }
@@ -17,7 +18,7 @@
                 <small class="text-muted">Soran: <strong>@Model.UserName</strong> | Tarih: @Model.Created.ToString("dd.MM.yyyy HH:mm")</small>
             </div>
             <div class="card-footer">
-                <a asp-controller="Answer" asp-action="Index" asp-route-questionId="@Model.Id" class="btn btn-primary btn-sm">Cevapları Yönet / Cevap Yaz (AJAX)</a>
+                <a asp-controller="Answer" asp-action="Index" asp-route-questionId="@Model.Id" class="btn btn-primary btn-sm">Cevapları Yönet / Cevap Yaz</a>
                 <a asp-action="Index" class="btn btn-secondary btn-sm">Sorulara Dön</a>
             </div>
         </div>

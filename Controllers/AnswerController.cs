@@ -5,25 +5,29 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using SoruCevapPortali.Models;
 using SoruCevapPortali.Repositories;
+using SoruCevapPortali.Services;
 using SoruCevapPortali.ViewModels;
 
 namespace SoruCevapPortali.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Moderator")]
     public class AnswerController : Controller
     {
         private readonly AnswerRepository _answerRepository;
         private readonly QuestionRepository _questionRepository;
         private readonly IMapper _mapper;
+        private readonly AdminNotificationService _notificationService;
 
         public AnswerController(
             AnswerRepository answerRepository,
             QuestionRepository questionRepository,
-            IMapper mapper)
+            IMapper mapper,
+            AdminNotificationService notificationService)
         {
             _answerRepository = answerRepository;
             _questionRepository = questionRepository;
             _mapper = mapper;
+            _notificationService = notificationService;
         }
 
         public async Task<IActionResult> Index(int? questionId)
@@ -80,21 +84,28 @@ namespace SoruCevapPortali.Controllers
 
             if (model.Id == 0)
             {
-                var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                int.TryParse(userIdClaim, out var userId);
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
                 var answer = new Answer
                 {
-                    Content = model.Content,
+                    Content = model.Content.Trim(),
                     QuestionId = model.QuestionId,
                     IsAccepted = model.IsAccepted,
-                    UserId = userId > 0 ? userId : 1,
+                    UserId = userId,
                     IsActive = true,
                     Created = DateTime.Now,
                     Updated = DateTime.Now
                 };
 
                 await _answerRepository.AddAsync(answer);
+
+                var question = await _questionRepository.GetByIdAsync(model.QuestionId);
+                await _notificationService.NotifyActivityAsync(
+                    "success",
+                    "fa-reply",
+                    "Yeni Cevap Eklendi",
+                    $"{User.Identity?.Name} bir soruya cevap yazdı: \"{question?.Title}\"");
+
                 result.Status = true;
                 result.Message = "Cevap Eklendi.";
             }
@@ -108,12 +119,19 @@ namespace SoruCevapPortali.Controllers
                     return Json(result);
                 }
 
-                answer.Content = model.Content;
+                answer.Content = model.Content.Trim();
                 answer.QuestionId = model.QuestionId;
                 answer.IsAccepted = model.IsAccepted;
                 answer.Updated = DateTime.Now;
 
                 await _answerRepository.UpdateAsync(answer);
+                await _notificationService.NotifyActivityAsync(
+                    "info",
+                    "fa-edit",
+                    "Cevap Güncellendi",
+                    $"#{answer.Id} numaralı cevap güncellendi.",
+                    updateStats: false);
+
                 result.Status = true;
                 result.Message = "Cevap Güncellendi.";
             }
@@ -134,6 +152,12 @@ namespace SoruCevapPortali.Controllers
             }
 
             await _answerRepository.DeleteAsync(id);
+            await _notificationService.NotifyActivityAsync(
+                "danger",
+                "fa-trash",
+                "Cevap Silindi",
+                $"#{id} numaralı cevap yönetici panelinden silindi.");
+
             result.Status = true;
             result.Message = "Cevap Silindi.";
             return Json(result);
@@ -154,6 +178,13 @@ namespace SoruCevapPortali.Controllers
             answer.IsAccepted = !answer.IsAccepted;
             answer.Updated = DateTime.Now;
             await _answerRepository.UpdateAsync(answer);
+
+            await _notificationService.NotifyActivityAsync(
+                "success",
+                "fa-check-circle",
+                "Çözüm Durumu Değişti",
+                $"#{id} numaralı cevap {(answer.IsAccepted ? "kabul edilen cevap olarak işaretlendi." : "kabul işareti kaldırıldı.")}",
+                updateStats: false);
 
             result.Status = true;
             result.Message = answer.IsAccepted ? "Cevap kabul edilen cevap olarak işaretlendi." : "Kabul edilen cevap işareti kaldırıldı.";

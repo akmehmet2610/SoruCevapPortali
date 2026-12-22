@@ -1,6 +1,8 @@
 @model RegisterModel
 @{
+    Layout = "_LayoutAdmin";
     ViewData["Title"] = "Kullanıcı Ekle";
+    var roles = ViewBag.Roles as List<string> ?? new List<string> { "Uye", "Moderator", "Admin" };
 }
 
 <div class="row">
@@ -9,6 +11,7 @@
             <div class="card-header"><h3>Yeni Kullanıcı Ekle</h3></div>
             <div class="card-body">
                 <form asp-action="Add" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
                     <div class="mb-3">
                         <label asp-for="FullName"></label>
                         <input asp-for="FullName" class="form-control" />
@@ -25,6 +28,22 @@
                         <span asp-validation-for="Email" class="text-danger"></span>
                     </div>
                     <div class="mb-3">
+                        <label>Başlangıç Rolü</label>
+                        <select name="selectedRole" class="form-control">
+                            @foreach (var r in roles)
+                            {
+                                if (r == "Uye")
+                                {
+                                    <option value="@r" selected>@r</option>
+                                }
+                                else
+                                {
+                                    <option value="@r">@r</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
                         <label asp-for="Password"></label>
                         <input type="password" asp-for="Password" class="form-control" />
                         <span asp-validation-for="Password" class="text-danger"></span>
@@ -39,8 +58,8 @@
                         <input asp-for="PhotoFile" class="form-control" />
                     </div>
                     <div class="mb-3">
-                        <input type="submit" value="Kaydet" class="btn btn-outline-primary" />
-                        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                        <input type="submit" value="Kaydet" class="btn btn-primary" />
+                        <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
                     </div>
                 </form>
             </div>

@@ -1,54 +1,72 @@
 @model List<UserModel>
 @{
+    Layout = "_LayoutAdmin";
     ViewData["Title"] = "Kullanıcılar";
 }
 
 <div class="row">
     <div class="col-md-12">
         <div class="card shadow">
-            <div class="card-header"><h3>Kullanıcılar</h3></div>
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="m-0">Kullanıcılar</h3>
+                <a asp-action="Add" class="btn btn-primary btn-sm"><i class="fas fa-user-plus mr-1"></i>Yeni Kullanıcı Ekle</a>
+            </div>
             <div class="card-body">
-                <a asp-action="Add" class="btn btn-outline-primary mb-3">Yeni Kullanıcı Ekle</a>
-                <table class="table table-hover">
-                    <thead>
-                        <tr>
-                            <th>Fotoğraf</th>
-                            <th>Adı Soyadı</th>
-                            <th>E-Posta</th>
-                            <th>Kullanıcı Adı</th>
-                            <th>Rol</th>
-                            <th>Düzenle - Sil</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var item in Model)
-                        {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
                             <tr>
-                                <td><img src="~/userPhotos/@item.PhotoUrl" class="img-fluid rounded-circle" style="height:50px;width:50px;object-fit:cover;" alt="Foto" /></td>
-                                <td>@item.FullName</td>
-                                <td>@item.Email</td>
-                                <td>@item.UserName</td>
-                                <td>
-                                    @if (item.Role == "Admin")
-                                    {
-                                        <span class="badge bg-success text-white mr-2">Yönetici Üye</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-info text-white mr-2">Normal Üye</span>
-                                    }
-                                </td>
-                                <td>
-                                    <a asp-action="Update" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">Düzenle</a>
-                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-outline-danger btn-sm">Sil</a>
-                                </td>
+                                <th>Fotoğraf</th>
+                                <th>Adı Soyadı</th>
+                                <th>E-Posta</th>
+                                <th>Kullanıcı Adı</th>
+                                <th>Roller</th>
+                                <th>Durum</th>
+                                <th>İşlemler</th>
                             </tr>
-                        }
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td><img src="~/userPhotos/@item.PhotoUrl" class="img-fluid rounded-circle" style="height:46px;width:46px;object-fit:cover;" alt="Foto" /></td>
+                                    <td>@item.FullName</td>
+                                    <td>@item.Email</td>
+                                    <td>@item.UserName</td>
+                                    <td>
+                                        @foreach (var role in item.Roles)
+                                        {
+                                            var badgeClass = role == "Admin"
+                                                ? "bg-danger"
+                                                : role == "Moderator"
+                                                    ? "bg-warning text-dark"
+                                                    : "bg-info";
+                                            <span class="badge @badgeClass text-white mr-1">@role</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (item.IsActive)
+                                        {
+                                            <span class="badge bg-success text-white">Aktif</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary text-white">Pasif</span>
+                                        }
+                                    </td>
+                                    <td class="text-nowrap">
+                                        <a asp-action="AssignRole" asp-route-id="@item.Id" class="btn btn-outline-warning btn-sm" title="Rol Ata"><i class="fas fa-user-shield"></i> Rol Ata</a>
+                                        <a asp-action="Update" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">Düzenle</a>
+                                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-outline-danger btn-sm">Sil</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             </div>
             <div class="card-footer">
-                Toplam Kullanıcı Sayısı : @Model.Count
+                Toplam Kullanıcı Sayısı : <strong>@Model.Count</strong>
             </div>
         </div>
     </div>

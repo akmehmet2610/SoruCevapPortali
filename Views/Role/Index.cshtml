@@ -1,0 +1,68 @@
+@model List<RoleModel>
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Rol Yönetimi";
+}
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card shadow">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="m-0"><i class="fas fa-user-shield text-primary mr-2"></i>Roller ve Yetki Yönetimi</h3>
+                <a asp-action="Add" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i>Yeni Rol Ekle</a>
+            </div>
+            <div class="card-body">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Rol Adı</th>
+                            <th>Açıklama</th>
+                            <th>Kullanıcı Sayısı</th>
+                            <th>Oluşturulma</th>
+                            <th>İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            var badgeClass = item.Name == "Admin"
+                                ? "bg-danger"
+                                : item.Name == "Moderator"
+                                    ? "bg-warning text-dark"
+                                    : item.Name == "Uye"
+                                        ? "bg-info"
+                                        : "bg-secondary";
+                            <tr>
+                                <td>
+                                    <span class="badge @badgeClass text-white px-2 py-1">@item.Name</span>
+                                </td>
+                                <td>@(string.IsNullOrWhiteSpace(item.Description) ? "-" : item.Description)</td>
+                                <td>
+                                    <span class="badge badge-pill badge-light border">@item.UserCount üye</span>
+                                </td>
+                                <td>@item.Created.ToString("dd.MM.yyyy")</td>
+                                <td class="text-nowrap">
+                                    <a asp-action="Update" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">Düzenle</a>
+                                    @if (item.Name != "Admin" && item.Name != "Uye")
+                                    {
+                                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-outline-danger btn-sm">Sil</a>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-outline-secondary btn-sm" disabled title="Sistem çekirdek rolü silinemez">Sistem Rolü</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <span>Toplam Rol Sayısı: <strong>@Model.Count</strong></span>
+                <a asp-controller="User" asp-action="Index" class="btn btn-sm btn-outline-info">
+                    <i class="fas fa-users mr-1"></i>Kullanıcılara Rol Ata
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

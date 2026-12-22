@@ -2,4 +2,21 @@
     ViewData["Title"] = "Yetkisiz Erişim";
 }
 
-<div class="alert alert-danger col-md-6">Bu Alana Girmeye Yetkiniz Yoktur!</div>
+<div class="auth-wrapper">
+    <div class="col-md-6">
+        <div class="portal-card p-5 text-center">
+            <div class="text-danger mb-3" style="font-size: 3rem;">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <h2 class="h4 fw-bold mb-2">Yetkisiz Erişim</h2>
+            <p class="text-muted mb-4">
+                Bu sayfaya veya işlem alanına erişim yetkiniz bulunmamaktadır.
+                Gerekli role sahip bir hesapla giriş yapabilir veya ana sayfaya dönebilirsiniz.
+            </p>
+            <div class="d-flex justify-content-center gap-2">
+                <a asp-controller="Home" asp-action="Index" class="btn btn-portal-primary">Ana Sayfaya Dön</a>
+                <a asp-controller="Home" asp-action="Logout" class="btn btn-outline-secondary">Farklı Hesapla Giriş</a>
+            </div>
+        </div>
+    </div>
+</div>

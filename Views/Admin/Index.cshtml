@@ -1,9 +1,26 @@
 @model List<QuestionModel>
+@using SoruCevapPortali.Services
 @{
+    Layout = "_LayoutAdmin";
     ViewData["Title"] = "Yönetim Paneli";
+    var activities = ViewBag.RecentActivities as List<AdminActivityItem> ?? new List<AdminActivityItem>();
 }
 
-<h2 class="mb-4">Yönetim Paneli</h2>
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h1 class="h3 mb-0 text-gray-800">Yönetim Paneli</h1>
+        <small class="text-muted">Tüm veriler SignalR ile gerçek zamanlı olarak güncellenmektedir.</small>
+    </div>
+    <div class="mt-2 mt-sm-0">
+        <span class="badge badge-primary px-3 py-2 mr-2">
+            <i class="fas fa-satellite-dish mr-1"></i>
+            Çevrimiçi Yönetici: <strong id="liveOnlineCount">@ViewBag.OnlineCount</strong>
+        </span>
+        <a asp-controller="Question" asp-action="Add" class="btn btn-sm btn-primary shadow-sm">
+            <i class="fas fa-plus fa-sm text-white-50 mr-1"></i>Yeni Soru Ekle
+        </a>
+    </div>
+</div>
 
 <div class="row">
     <div class="col-xl-3 col-md-6 mb-4">
@@ -12,7 +29,7 @@
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
                         <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Toplam Soru</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.QuestionCount</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="liveQuestionCount">@ViewBag.QuestionCount</div>
                     </div>
                     <div class="col-auto">
                         <i class="fas fa-question-circle fa-2x text-gray-300"></i>
@@ -28,7 +45,7 @@
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
                         <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Toplam Cevap</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.AnswerCount</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="liveAnswerCount">@ViewBag.AnswerCount</div>
                     </div>
                     <div class="col-auto">
                         <i class="fas fa-reply-all fa-2x text-gray-300"></i>
@@ -44,7 +61,7 @@
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
                         <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Kategoriler</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.CategoryCount</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="liveCategoryCount">@ViewBag.CategoryCount</div>
                     </div>
                     <div class="col-auto">
                         <i class="fas fa-list fa-2x text-gray-300"></i>
@@ -59,8 +76,11 @@
             <div class="card-body">
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Kullanıcılar</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.UserCount</div>
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Kullanıcılar / Roller</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            <span id="liveUserCount">@ViewBag.UserCount</span>
+                            <small class="text-muted font-weight-normal">/ <span id="liveRoleCount">@ViewBag.RoleCount</span> rol</small>
+                        </div>
                     </div>
                     <div class="col-auto">
                         <i class="fas fa-users fa-2x text-gray-300"></i>
@@ -71,36 +91,192 @@
     </div>
 </div>
 
-<div class="card shadow mb-4">
-    <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <h6 class="m-0 font-weight-bold text-primary">Son Sorulan Sorular</h6>
-        <a asp-controller="Question" asp-action="Add" class="btn btn-sm btn-primary">Yeni Soru Sor</a>
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-clock mr-1"></i>Son Sorulan Sorular (Canlı)
+                </h6>
+                <a asp-controller="Question" asp-action="Index" class="btn btn-sm btn-outline-primary">Tümünü Gör</a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="liveQuestionsTable">
+                        <thead>
+                            <tr>
+                                <th>Başlık</th>
+                                <th>Kategori</th>
+                                <th>Soran</th>
+                                <th>Cevap</th>
+                                <th>İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.Title</td>
+                                    <td><span class="badge bg-info text-white">@item.CategoryName</span></td>
+                                    <td>@item.UserName</td>
+                                    <td><span class="badge badge-pill badge-secondary">@item.AnswerCount</span></td>
+                                    <td class="text-nowrap">
+                                        <a asp-controller="Question" asp-action="Detail" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="card-body">
-        <table class="table table-hover">
-            <thead>
-                <tr>
-                    <th>Başlık</th>
-                    <th>Kategori</th>
-                    <th>Soran</th>
-                    <th>Cevap Sayısı</th>
-                    <th>İşlem</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
-                {
-                    <tr>
-                        <td>@item.Title</td>
-                        <td><span class="badge bg-info text-white">@item.CategoryName</span></td>
-                        <td>@item.UserName</td>
-                        <td>@item.AnswerCount</td>
-                        <td>
-                            <a asp-controller="Question" asp-action="Detail" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Detay / Cevaplar</a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-success">
+                    <i class="fas fa-bolt mr-1"></i>SignalR Canlı Aktivite Akışı
+                </h6>
+                <span class="badge badge-success">Anlık</span>
+            </div>
+            <div class="card-body d-flex flex-column">
+                <div class="input-group input-group-sm mb-3">
+                    <input type="text" id="txtAnnouncement" class="form-control" placeholder="Yöneticilere anlık duyuru yaz..." />
+                    <div class="input-group-append">
+                        <button class="btn btn-primary" type="button" id="btnSendAnnouncement">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="liveActivityFeed" style="max-height: 340px; overflow-y: auto;">
+                    @if (activities.Count == 0)
+                    {
+                        <div class="text-center text-muted py-4 small" id="emptyActivityMsg">
+                            <i class="fas fa-stream fa-2x mb-2 d-block text-gray-300"></i>
+                            Yeni soru, cevap, üye veya rol hareketleri burada anlık olarak görünecektir.
+                        </div>
+                    }
+                    else
+                    {
+                        foreach (var act in activities)
+                        {
+                            var borderColor = act.Type == "danger" ? "border-left-danger"
+                                : act.Type == "success" ? "border-left-success"
+                                : act.Type == "warning" ? "border-left-warning"
+                                : "border-left-info";
+                            <div class="card @borderColor mb-2 shadow-sm">
+                                <div class="card-body py-2 px-3">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <strong class="small"><i class="fas @act.Icon mr-1"></i>@act.Title</strong>
+                                        <small class="text-muted">@act.Time</small>
+                                    </div>
+                                    <div class="small text-gray-700 mt-1">@act.Message</div>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            function escapeHtml(text) {
+                return $("<div>").text(text || "").html();
+            }
+
+            function highlightElement(selector) {
+                var el = $(selector);
+                el.addClass("text-primary");
+                setTimeout(function () { el.removeClass("text-primary"); }, 1200);
+            }
+
+            function bindDashboardHandlers(conn) {
+                if (!conn || conn._dashboardBound) return;
+                conn._dashboardBound = true;
+
+                conn.on("UpdateOnlineCount", function (count) {
+                    $("#liveOnlineCount").text(count);
+                });
+
+                conn.on("UpdateStats", function (stats) {
+                    $("#liveQuestionCount").text(stats.questionCount);
+                    $("#liveAnswerCount").text(stats.answerCount);
+                    $("#liveCategoryCount").text(stats.categoryCount);
+                    $("#liveUserCount").text(stats.userCount);
+                    $("#liveRoleCount").text(stats.roleCount);
+                    $("#liveOnlineCount").text(stats.onlineCount);
+                    highlightElement("#liveQuestionCount, #liveAnswerCount, #liveCategoryCount, #liveUserCount");
+                });
+
+                conn.on("QuestionAdded", function (q) {
+                    var row = $(
+                        '<tr class="table-success">' +
+                            '<td>' + escapeHtml(q.title) + '</td>' +
+                            '<td><span class="badge bg-info text-white">' + escapeHtml(q.categoryName) + '</span></td>' +
+                            '<td>' + escapeHtml(q.userName) + '</td>' +
+                            '<td><span class="badge badge-pill badge-secondary">' + q.answerCount + '</span></td>' +
+                            '<td class="text-nowrap"><a href="/Question/Detail/' + q.id + '" class="btn btn-sm btn-outline-primary">Detay</a></td>' +
+                        '</tr>'
+                    );
+                    $("#liveQuestionsTable tbody").prepend(row);
+                    setTimeout(function () { row.removeClass("table-success"); }, 4000);
+                    if ($("#liveQuestionsTable tbody tr").length > 8) {
+                        $("#liveQuestionsTable tbody tr:last").remove();
+                    }
+                });
+
+                conn.on("ReceiveActivity", function (item) {
+                    $("#emptyActivityMsg").remove();
+                    var borderColor = item.type === "danger" ? "border-left-danger"
+                        : item.type === "success" ? "border-left-success"
+                        : item.type === "warning" ? "border-left-warning"
+                        : "border-left-info";
+
+                    var card = $(
+                        '<div class="card ' + borderColor + ' mb-2 shadow-sm">' +
+                            '<div class="card-body py-2 px-3">' +
+                                '<div class="d-flex justify-content-between align-items-center">' +
+                                    '<strong class="small"><i class="fas ' + (item.icon || 'fa-bell') + ' mr-1"></i>' + escapeHtml(item.title) + '</strong>' +
+                                    '<small class="text-muted">' + escapeHtml(item.time) + '</small>' +
+                                '</div>' +
+                                '<div class="small text-gray-700 mt-1">' + escapeHtml(item.message) + '</div>' +
+                            '</div>' +
+                        '</div>'
+                    );
+
+                    $("#liveActivityFeed").prepend(card);
+                });
+            }
+
+            if (window.adminSignalRConnection) {
+                bindDashboardHandlers(window.adminSignalRConnection);
+            }
+            $(document).on("adminHubConnected", function (e, conn) {
+                bindDashboardHandlers(conn);
+            });
+
+            function sendAnnouncement() {
+                var msg = $("#txtAnnouncement").val().trim();
+                if (!msg || !window.adminSignalRConnection) return;
+                window.adminSignalRConnection.invoke("SendAdminAnnouncement", msg)
+                    .then(function () {
+                        $("#txtAnnouncement").val("");
+                    })
+                    .catch(function (err) {
+                        console.error(err);
+                    });
+            }
+
+            $("#btnSendAnnouncement").click(sendAnnouncement);
+            $("#txtAnnouncement").keypress(function (e) {
+                if (e.which === 13) sendAnnouncement();
+            });
+        });
+    </script>
+}

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Soru-Cevap Portalı</title>
+
+    <link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/sbadmin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css?family=Nunito:400,600,700,800&display=swap" rel="stylesheet" />
+    <link href="~/css/portal.css" rel="stylesheet" asp-append-version="true" />
+</head>
+<body class="portal-body">
+    <nav class="navbar navbar-expand-lg navbar-light portal-navbar sticky-top py-2">
+        <div class="container">
+            <a class="navbar-brand portal-brand d-flex align-items-center" asp-controller="Home" asp-action="Index">
+                <span class="portal-brand-icon"><i class="fas fa-comments"></i></span>
+                <span>SoruCevap</span>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#portalNavbar">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="portalNavbar">
+                <form asp-controller="Home" asp-action="Index" method="get" class="d-flex my-2 my-lg-0 mx-lg-4 flex-grow-1" style="max-width: 440px;">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-muted"><i class="fas fa-search"></i></span>
+                        <input type="text" name="search" value="@Context.Request.Query["search"]" class="form-control bg-light border-start-0" placeholder="Sorularda ara..." />
+                    </div>
+                </form>
+
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+                    <li class="nav-item">
+                        <a class="nav-link fw-semibold" asp-controller="Home" asp-action="Index">
+                            <i class="fas fa-compass me-1 text-primary"></i>Keşfet
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="btn btn-portal-primary btn-sm px-3 py-2" asp-controller="Home" asp-action="AskQuestion">
+                            <i class="fas fa-plus-circle me-1"></i>Soru Sor
+                        </a>
+                    </li>
+
+                    @if (User.Identity != null && User.Identity.IsAuthenticated)
+                    {
+                        if (User.IsInRole("Admin") || User.IsInRole("Moderator"))
+                        {
+                            <li class="nav-item">
+                                <a class="btn btn-outline-dark btn-sm px-3 py-2" asp-controller="Admin" asp-action="Index">
+                                    <i class="fas fa-tachometer-alt me-1"></i>Yönetim Paneli
+                                </a>
+                            </li>
+                        }
+
+                        var fullName = User.Claims.FirstOrDefault(c => c.Type == "FullName")?.Value ?? User.Identity.Name;
+                        var photoUrl = User.Claims.FirstOrDefault(c => c.Type == "PhotoUrl")?.Value ?? "no-img.png";
+
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" id="portalUserMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <img src="~/userPhotos/@photoUrl" alt="Avatar" class="avatar-sm" />
+                                <span class="fw-semibold d-none d-xl-inline">@fullName</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3" aria-labelledby="portalUserMenu">
+                                <li class="px-3 py-2 border-bottom">
+                                    <div class="fw-bold small">@fullName</div>
+                                    <div class="text-muted small">@@@User.Identity.Name</div>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item py-2" asp-controller="Profile" asp-action="Index">
+                                        <i class="fas fa-user-circle me-2 text-primary"></i>Profilim ve Sorularım
+                                    </a>
+                                </li>
+                                @if (User.IsInRole("Admin") || User.IsInRole("Moderator"))
+                                {
+                                    <li>
+                                        <a class="dropdown-item py-2" asp-controller="Admin" asp-action="Index">
+                                            <i class="fas fa-shield-alt me-2 text-danger"></i>Yönetim Paneli
+                                        </a>
+                                    </li>
+                                }
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <a class="dropdown-item py-2 text-danger" asp-controller="Home" asp-action="Logout">
+                                        <i class="fas fa-sign-out-alt me-2"></i>Çıkış Yap
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item">
+                            <a class="btn btn-outline-primary btn-sm px-3 py-2" asp-controller="Home" asp-action="Login">Giriş Yap</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-dark btn-sm px-3 py-2" asp-controller="Home" asp-action="Register">Kayıt Ol</a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-4">
+        @RenderBody()
+    </main>
+
+    <footer class="portal-footer py-4">
+        <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+            <div>
+                <strong class="text-dark">Soru-Cevap Portalı</strong> &copy; 2026 &mdash; Bilgi paylaşım ve topluluk platformu.
+            </div>
+            <div class="d-flex gap-3">
+                <a asp-controller="Home" asp-action="Index" class="text-decoration-none text-muted">Ana Sayfa</a>
+                <a asp-controller="Home" asp-action="AskQuestion" class="text-decoration-none text-muted">Soru Sor</a>
+                @if (User.IsInRole("Admin") || User.IsInRole("Moderator"))
+                {
+                    <a asp-controller="Admin" asp-action="Index" class="text-decoration-none text-muted">Yönetim Paneli</a>
+                }
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+    @await Component.InvokeAsync("Notyf")
+</body>
+</html>

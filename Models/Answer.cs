@@ -8,7 +8,7 @@ namespace SoruCevapPortali.Models
         public int QuestionId { get; set; }
         public Question? Question { get; set; }
 
-        public int UserId { get; set; }
-        public User? User { get; set; }
+        public string UserId { get; set; } = string.Empty;
+        public AppUser? User { get; set; }
     }
 }

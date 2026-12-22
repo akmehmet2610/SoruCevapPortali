@@ -1,0 +1,293 @@
+@model QuestionModel
+@{
+    ViewData["Title"] = Model.Title;
+    var answers = ViewBag.Answers as List<AnswerModel> ?? new List<AnswerModel>();
+    var currentUserId = ViewBag.CurrentUserId as string ?? string.Empty;
+    var isStaff = User.IsInRole("Admin") || User.IsInRole("Moderator");
+    var isQuestionOwner = !string.IsNullOrEmpty(currentUserId) && Model.UserId == currentUserId;
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a asp-action="Index" class="text-decoration-none">Ana Sayfa</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index" asp-route-categoryId="@Model.CategoryId" class="text-decoration-none">@Model.CategoryName</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Soru Detayı</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-9">
+        <article class="portal-card p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill">@Model.CategoryName</span>
+                    @if (Model.HasAcceptedAnswer)
+                    {
+                        <span class="badge bg-success px-3 py-2 rounded-pill"><i class="fas fa-check-circle me-1"></i>Çözüldü</span>
+                    }
+                </div>
+                <div class="text-muted small">
+                    <i class="far fa-eye me-1"></i>@Model.ViewCount görüntülenme &middot;
+                    <i class="far fa-clock me-1"></i>@Model.Created.ToString("dd.MM.yyyy HH:mm")
+                </div>
+            </div>
+
+            <h1 class="h3 fw-bold mb-3">@Model.Title</h1>
+
+            <div class="fs-6 lh-lg mb-4" style="white-space: pre-line;">@Model.Content</div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 border-top">
+                <div class="d-flex align-items-center gap-2">
+                    <img src="~/userPhotos/@(string.IsNullOrWhiteSpace(Model.UserPhotoUrl) ? "no-img.png" : Model.UserPhotoUrl)" alt="Yazar" class="avatar-md" />
+                    <div>
+                        <div class="fw-bold">@(string.IsNullOrWhiteSpace(Model.UserFullName) ? Model.UserName : Model.UserFullName)</div>
+                        <div class="text-muted small">@@@Model.UserName</div>
+                    </div>
+                </div>
+
+                @if (isQuestionOwner || isStaff)
+                {
+                    <div class="d-flex gap-2">
+                        <a asp-action="EditQuestion" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-edit me-1"></i>Düzenle
+                        </a>
+                        <form asp-action="DeleteQuestion" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Bu soruyu ve tüm cevaplarını silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="fas fa-trash me-1"></i>Sil
+                            </button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </article>
+
+        <section class="mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold mb-0">
+                    <i class="fas fa-comments text-primary me-2"></i>Cevaplar (<span id="answerCountSpan">@answers.Count</span>)
+                </h4>
+            </div>
+
+            <div id="answerAlertBox" class="alert d-none"></div>
+
+            <div id="answersContainer" class="d-flex flex-column gap-3">
+                @if (answers.Count == 0)
+                {
+                    <div id="noAnswerPlaceholder" class="portal-card p-4 text-center text-muted">
+                        <i class="far fa-comment-dots fa-2x mb-2 opacity-50"></i>
+                        <p class="mb-0">Bu soruya henüz cevap yazılmamış. İlk cevabı siz verin!</p>
+                    </div>
+                }
+                else
+                {
+                    foreach (var ans in answers)
+                    {
+                        var canDelete = (!string.IsNullOrEmpty(currentUserId) && ans.UserId == currentUserId) || isStaff;
+                        var canAccept = isQuestionOwner || isStaff;
+
+                        <div class="answer-item-card p-4 @(ans.IsAccepted ? "accepted" : "")" data-answer-id="@ans.Id">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="~/userPhotos/@(string.IsNullOrWhiteSpace(ans.UserPhotoUrl) ? "no-img.png" : ans.UserPhotoUrl)" alt="Avatar" class="avatar-sm" />
+                                    <div>
+                                        <span class="fw-bold">@(string.IsNullOrWhiteSpace(ans.UserFullName) ? ans.UserName : ans.UserFullName)</span>
+                                        <span class="text-muted small ms-1">@@@ans.UserName</span>
+                                        <div class="text-muted small">@ans.Created.ToString("dd.MM.yyyy HH:mm")</div>
+                                    </div>
+                                </div>
+
+                                <span class="accepted-badge badge bg-success px-3 py-2 rounded-pill @(ans.IsAccepted ? "" : "d-none")">
+                                    <i class="fas fa-check-circle me-1"></i>Kabul Edilen Çözüm
+                                </span>
+                            </div>
+
+                            <div class="mb-3" style="white-space: pre-line;">@ans.Content</div>
+
+                            @if (canAccept || canDelete)
+                            {
+                                <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+                                    @if (canAccept)
+                                    {
+                                        <button type="button" class="btn btn-sm @(ans.IsAccepted ? "btn-success" : "btn-outline-success") btn-toggle-accept" data-id="@ans.Id">
+                                            <i class="fas fa-check me-1"></i>@(ans.IsAccepted ? "Çözüm İşaretini Kaldır" : "Çözüm Olarak İşaretle")
+                                        </button>
+                                    }
+                                    @if (canDelete)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-danger btn-delete-answer" data-id="@ans.Id">
+                                            <i class="fas fa-trash me-1"></i>Sil
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </section>
+
+        <section class="portal-card p-4">
+            <h5 class="fw-bold mb-3"><i class="fas fa-reply text-primary me-2"></i>Cevabını Yaz</h5>
+            @if (User.Identity != null && User.Identity.IsAuthenticated)
+            {
+                <div class="mb-3">
+                    <textarea id="txtNewAnswer" rows="4" class="form-control" placeholder="Çözümünüzü veya açıklamanızı detaylı şekilde yazınız..."></textarea>
+                </div>
+                <button type="button" id="btnSubmitAnswer" class="btn btn-portal-primary px-4">
+                    <i class="fas fa-paper-plane me-2"></i>Cevabı Gönder (AJAX)
+                </button>
+            }
+            else
+            {
+                <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-0">
+                    <span>Cevap yazabilmek için oturum açmanız gerekmektedir.</span>
+                    <div class="d-flex gap-2">
+                        <a asp-action="Login" asp-route-returnUrl="@Url.Action("QuestionDetail", "Home", new { id = Model.Id })" class="btn btn-portal-primary btn-sm">Giriş Yap</a>
+                        <a asp-action="Register" class="btn btn-outline-dark btn-sm">Kayıt Ol</a>
+                    </div>
+                </div>
+            }
+        </section>
+    </div>
+
+    <aside class="col-lg-3">
+        <div class="portal-card p-3 mb-3">
+            <h6 class="fw-bold mb-3">Soru Özeti</h6>
+            <ul class="list-unstyled small text-muted mb-0 d-flex flex-column gap-2">
+                <li><i class="fas fa-folder text-primary me-2"></i>Kategori: <strong class="text-dark">@Model.CategoryName</strong></li>
+                <li><i class="far fa-calendar text-primary me-2"></i>Tarih: <strong class="text-dark">@Model.Created.ToString("dd.MM.yyyy")</strong></li>
+                <li><i class="far fa-eye text-primary me-2"></i>Görüntülenme: <strong class="text-dark">@Model.ViewCount</strong></li>
+            </ul>
+        </div>
+        <div class="portal-card p-3">
+            <h6 class="fw-bold mb-2">Başka bir sorunuz mu var?</h6>
+            <p class="small text-muted">Topluluğa yeni bir soru sorarak hızlıca yanıt alabilirsiniz.</p>
+            <a asp-action="AskQuestion" class="btn btn-portal-primary btn-sm w-100">Yeni Soru Sor</a>
+        </div>
+    </aside>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            var questionId = @Model.Id;
+
+            function escapeHtml(text) {
+                return $("<div>").text(text || "").html();
+            }
+
+            function showMsg(ok, msg) {
+                var box = $("#answerAlertBox");
+                box.removeClass("d-none alert-success alert-danger").addClass(ok ? "alert-success" : "alert-danger").text(msg);
+                setTimeout(function () { box.addClass("d-none"); }, 4500);
+            }
+
+            $("#btnSubmitAnswer").click(function () {
+                var content = $("#txtNewAnswer").val().trim();
+                if (!content) {
+                    showMsg(false, "Lütfen bir cevap yazınız.");
+                    return;
+                }
+
+                var btn = $(this);
+                btn.prop("disabled", true);
+
+                $.ajax({
+                    url: "/Home/AddAnswerAjax",
+                    method: "POST",
+                    data: { questionId: questionId, content: content },
+                    success: function (res) {
+                        showMsg(res.status, res.message);
+                        if (res.status && res.answer) {
+                            $("#noAnswerPlaceholder").remove();
+                            $("#txtNewAnswer").val("");
+
+                            var a = res.answer;
+                            var actions = "";
+                            if (a.canAccept || a.canDelete) {
+                                actions += '<div class="d-flex flex-wrap gap-2 pt-2 border-top">';
+                                if (a.canAccept) {
+                                    actions += '<button type="button" class="btn btn-sm btn-outline-success btn-toggle-accept" data-id="' + a.id + '"><i class="fas fa-check me-1"></i>Çözüm Olarak İşaretle</button>';
+                                }
+                                if (a.canDelete) {
+                                    actions += '<button type="button" class="btn btn-sm btn-outline-danger btn-delete-answer" data-id="' + a.id + '"><i class="fas fa-trash me-1"></i>Sil</button>';
+                                }
+                                actions += '</div>';
+                            }
+
+                            var html =
+                                '<div class="answer-item-card p-4" data-answer-id="' + a.id + '">' +
+                                    '<div class="d-flex justify-content-between align-items-start gap-2 mb-3">' +
+                                        '<div class="d-flex align-items-center gap-2">' +
+                                            '<img src="/userPhotos/' + escapeHtml(a.userPhotoUrl) + '" alt="Avatar" class="avatar-sm" />' +
+                                            '<div>' +
+                                                '<span class="fw-bold">' + escapeHtml(a.userFullName) + '</span>' +
+                                                '<span class="text-muted small ms-1">@@' + escapeHtml(a.userName) + '</span>' +
+                                                '<div class="text-muted small">' + escapeHtml(a.created) + '</div>' +
+                                            '</div>' +
+                                        '</div>' +
+                                        '<span class="accepted-badge badge bg-success px-3 py-2 rounded-pill d-none"><i class="fas fa-check-circle me-1"></i>Kabul Edilen Çözüm</span>' +
+                                    '</div>' +
+                                    '<div class="mb-3" style="white-space: pre-line;">' + escapeHtml(a.content) + '</div>' +
+                                    actions +
+                                '</div>';
+
+                            $("#answersContainer").append(html);
+                            var count = parseInt($("#answerCountSpan").text(), 10) || 0;
+                            $("#answerCountSpan").text(count + 1);
+                        }
+                    },
+                    complete: function () {
+                        btn.prop("disabled", false);
+                    }
+                });
+            });
+
+            $(document).on("click", ".btn-delete-answer", function () {
+                if (!confirm("Bu cevabı silmek istediğinize emin misiniz?")) return;
+                var id = $(this).data("id");
+                var card = $(this).closest(".answer-item-card");
+
+                $.ajax({
+                    url: "/Home/DeleteAnswerAjax",
+                    method: "POST",
+                    data: { id: id },
+                    success: function (res) {
+                        showMsg(res.status, res.message);
+                        if (res.status) {
+                            card.fadeOut(250, function () { $(this).remove(); });
+                            var count = Math.max(0, (parseInt($("#answerCountSpan").text(), 10) || 1) - 1);
+                            $("#answerCountSpan").text(count);
+                        }
+                    }
+                });
+            });
+
+            $(document).on("click", ".btn-toggle-accept", function () {
+                var btn = $(this);
+                var id = btn.data("id");
+                var card = btn.closest(".answer-item-card");
+
+                $.ajax({
+                    url: "/Home/AcceptAnswerAjax",
+                    method: "POST",
+                    data: { id: id },
+                    success: function (res) {
+                        showMsg(res.status, res.message);
+                        if (res.status) {
+                            if (res.isAccepted) {
+                                card.addClass("accepted");
+                                card.find(".accepted-badge").removeClass("d-none");
+                                btn.removeClass("btn-outline-success").addClass("btn-success").html('<i class="fas fa-check me-1"></i>Çözüm İşaretini Kaldır');
+                            } else {
+                                card.removeClass("accepted");
+                                card.find(".accepted-badge").addClass("d-none");
+                                btn.removeClass("btn-success").addClass("btn-outline-success").html('<i class="fas fa-check me-1"></i>Çözüm Olarak İşaretle');
+                            }
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+}

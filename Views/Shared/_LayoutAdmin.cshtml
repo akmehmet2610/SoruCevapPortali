@@ -5,12 +5,27 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <title>@ViewData["Title"] - Soru-Cevap Portalı</title>
+    <title>@ViewData["Title"] - Yönetim Paneli</title>
 
     <link href="~/sbadmin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" type="text/css">
     <link href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i"
           rel="stylesheet">
     <link href="~/sbadmin/css/sb-admin-2.min.css" rel="stylesheet">
+    <style>
+        .pulse-dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: pulseDot 1.6s infinite;
+        }
+        @@keyframes pulseDot {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(1.25); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+    </style>
 </head>
 
 <body id="page-top">
@@ -28,9 +43,19 @@
             <li class="nav-item">
                 <a class="nav-link" asp-controller="Admin" asp-action="Index">
                     <i class="fas fa-fw fa-tachometer-alt"></i>
-                    <span>Ana Sayfa</span>
+                    <span>Yönetim Paneli</span>
                 </a>
             </li>
+
+            <li class="nav-item">
+                <a class="nav-link" asp-controller="Home" asp-action="Index">
+                    <i class="fas fa-fw fa-globe"></i>
+                    <span>Kullanıcı Arayüzü</span>
+                </a>
+            </li>
+
+            <hr class="sidebar-divider">
+            <div class="sidebar-heading">İçerik Yönetimi</div>
 
             <li class="nav-item">
                 <a class="nav-link" asp-controller="Question" asp-action="Index">
@@ -55,10 +80,20 @@
 
             @if (User.IsInRole("Admin"))
             {
+                <hr class="sidebar-divider">
+                <div class="sidebar-heading">Üyelik ve Yetki</div>
+
                 <li class="nav-item">
                     <a class="nav-link" asp-controller="User" asp-action="Index">
                         <i class="fas fa-fw fa-users"></i>
                         <span>Kullanıcılar</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" asp-controller="Role" asp-action="Index">
+                        <i class="fas fa-fw fa-user-shield"></i>
+                        <span>Roller ve Yetkiler</span>
                     </a>
                 </li>
             }
@@ -77,7 +112,20 @@
                         <i class="fa fa-bars"></i>
                     </button>
 
+                    <div class="d-none d-sm-flex align-items-center ml-2">
+                        <span id="topbarSignalRBadge" class="badge badge-secondary px-2 py-1">
+                            <span class="pulse-dot bg-light" id="topbarSignalRDot"></span>
+                            SignalR Bağlanıyor...
+                        </span>
+                    </div>
+
                     <ul class="navbar-nav ml-auto">
+                        <li class="nav-item d-flex align-items-center mr-2">
+                            <a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-external-link-alt mr-1"></i>Siteyi Görüntüle
+                            </a>
+                        </li>
+
                         <div class="topbar-divider d-none d-sm-block"></div>
 
                         <li class="nav-item dropdown no-arrow">
@@ -85,20 +133,30 @@
                                data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 @if (User.IsInRole("Admin"))
                                 {
-                                    <span class="badge bg-success text-white mr-2">Yönetici Üye</span>
+                                    <span class="badge bg-danger text-white mr-2">Admin</span>
+                                }
+                                else if (User.IsInRole("Moderator"))
+                                {
+                                    <span class="badge bg-warning text-dark mr-2">Moderator</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-info text-white mr-2">Normal Üye</span>
+                                    <span class="badge bg-info text-white mr-2">Üye</span>
                                 }
-                                <span class="mr-2 d-none d-lg-inline text-gray-600 small">@User.Identity?.Name</span>
                                 @{
+                                    var fullName = User.Claims.FirstOrDefault(c => c.Type == "FullName")?.Value ?? User.Identity?.Name;
                                     var photoUrl = User.Claims.FirstOrDefault(c => c.Type == "PhotoUrl")?.Value ?? "no-img.png";
                                 }
-                                <img class="img-profile rounded-circle" src="~/userPhotos/@photoUrl" alt="Profil">
+                                <span class="mr-2 d-none d-lg-inline text-gray-600 small">@fullName</span>
+                                <img class="img-profile rounded-circle" src="~/userPhotos/@photoUrl" style="object-fit:cover;" alt="Profil">
                             </a>
                             <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in"
                                  aria-labelledby="userDropdown">
+                                <a class="dropdown-item" asp-controller="Profile" asp-action="Index">
+                                    <i class="fas fa-user fa-sm fa-fw mr-2 text-gray-400"></i>
+                                    Profilim
+                                </a>
+                                <div class="dropdown-divider"></div>
                                 <a class="dropdown-item" href="#" data-toggle="modal" data-target="#logoutModal">
                                     <i class="fas fa-sign-out-alt fa-sm fa-fw mr-2 text-gray-400"></i>
                                     Oturumu Kapat
@@ -109,6 +167,7 @@
                 </nav>
 
                 <div class="container-fluid">
+                    <div id="globalSignalRToastArea" class="mb-3"></div>
                     @RenderBody()
                 </div>
             </div>
@@ -116,7 +175,7 @@
             <footer class="sticky-footer bg-white">
                 <div class="container my-auto">
                     <div class="copyright text-center my-auto">
-                        <span>Copyright &copy; Soru-Cevap Portalı 2026</span>
+                        <span>Copyright &copy; Soru-Cevap Portalı 2026 | ASP.NET Core Identity &amp; SignalR</span>
                     </div>
                 </div>
             </footer>
@@ -149,6 +208,68 @@
     <script src="~/sbadmin/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="~/sbadmin/vendor/jquery-easing/jquery.easing.min.js"></script>
     <script src="~/sbadmin/js/sb-admin-2.min.js"></script>
+    <script src="~/lib/signalr/signalr.min.js"></script>
+    <script>
+        (function () {
+            if (typeof signalR === "undefined") return;
+
+            var connection = new signalR.HubConnectionBuilder()
+                .withUrl("/adminHub")
+                .withAutomaticReconnect()
+                .build();
+
+            window.adminSignalRConnection = connection;
+
+            function setStatus(connected) {
+                var badge = $("#topbarSignalRBadge");
+                var dot = $("#topbarSignalRDot");
+                if (connected) {
+                    badge.removeClass("badge-secondary badge-danger").addClass("badge-success");
+                    badge.html('<span class="pulse-dot bg-white"></span>SignalR Canlı Bağlı');
+                } else {
+                    badge.removeClass("badge-success badge-secondary").addClass("badge-danger");
+                    badge.html('<span class="pulse-dot bg-light"></span>SignalR Bağlantı Koptu');
+                }
+            }
+
+            connection.onreconnecting(function () { setStatus(false); });
+            connection.onreconnected(function () { setStatus(true); });
+            connection.onclose(function () { setStatus(false); });
+
+            connection.on("ReceiveActivity", function (item) {
+                var alertType = item.type === "danger" ? "danger"
+                    : item.type === "success" ? "success"
+                    : item.type === "warning" ? "warning"
+                    : "info";
+
+                var safeTitle = $("<div>").text(item.title || "").html();
+                var safeMsg = $("<div>").text(item.message || "").html();
+                var safeTime = $("<div>").text(item.time || "").html();
+
+                var toast = $(
+                    '<div class="alert alert-' + alertType + ' alert-dismissible fade show shadow-sm py-2 px-3 mb-2" role="alert">' +
+                        '<i class="fas ' + (item.icon || 'fa-bell') + ' mr-2"></i>' +
+                        '<strong>' + safeTitle + '</strong>: ' + safeMsg +
+                        ' <small class="ml-2 opacity-75">(' + safeTime + ')</small>' +
+                        '<button type="button" class="close py-2" data-dismiss="alert"><span>&times;</span></button>' +
+                    '</div>'
+                );
+
+                $("#globalSignalRToastArea").prepend(toast);
+                setTimeout(function () { toast.alert("close"); }, 7000);
+            });
+
+            connection.start()
+                .then(function () {
+                    setStatus(true);
+                    $(document).trigger("adminHubConnected", [connection]);
+                })
+                .catch(function (err) {
+                    setStatus(false);
+                    console.error("SignalR bağlantısı başlatılamadı:", err);
+                });
+        })();
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
     @await Component.InvokeAsync("Notyf")
 </body>

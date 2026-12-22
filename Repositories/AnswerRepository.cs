@@ -23,5 +23,15 @@ namespace SoruCevapPortali.Repositories
 
             return await query.OrderByDescending(a => a.Id).ToListAsync();
         }
+
+        public async Task<List<Answer>> GetByUserIdWithDetailsAsync(string userId)
+        {
+            return await _context.Answers
+                .Include(a => a.Question)
+                .Include(a => a.User)
+                .Where(a => a.UserId == userId)
+                .OrderByDescending(a => a.Id)
+                .ToListAsync();
+        }
     }
 }

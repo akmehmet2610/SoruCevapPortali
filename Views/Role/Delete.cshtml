@@ -1,0 +1,27 @@
+@model RoleModel
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Rol Sil";
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-danger text-white"><h3>Rol Sil</h3></div>
+            <div class="card-body">
+                <p><strong>@Model.Name</strong> rolünü silmek istediğinize emin misiniz?</p>
+                @if (Model.UserCount > 0)
+                {
+                    <div class="alert alert-warning">
+                        Bu role atanmış <strong>@Model.UserCount</strong> kullanıcı bulunmaktadır. Silmeden önce kullanıcıların rollerini değiştirmeniz gerekir.
+                    </div>
+                }
+                <form asp-action="Delete" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <button type="submit" class="btn btn-danger" @(Model.UserCount > 0 ? "disabled" : "")>Evet, Sil</button>
+                    <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

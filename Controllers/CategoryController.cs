@@ -4,22 +4,29 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SoruCevapPortali.Models;
 using SoruCevapPortali.Repositories;
+using SoruCevapPortali.Services;
 using SoruCevapPortali.ViewModels;
 
 namespace SoruCevapPortali.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,Moderator")]
     public class CategoryController : Controller
     {
         private readonly CategoryRepository _categoryRepository;
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
+        private readonly AdminNotificationService _notificationService;
 
-        public CategoryController(CategoryRepository categoryRepository, IMapper mapper, INotyfService notyf)
+        public CategoryController(
+            CategoryRepository categoryRepository,
+            IMapper mapper,
+            INotyfService notyf,
+            AdminNotificationService notificationService)
         {
             _categoryRepository = categoryRepository;
             _mapper = mapper;
             _notyf = notyf;
+            _notificationService = notificationService;
         }
 
         public async Task<IActionResult> Index()
@@ -35,6 +42,7 @@ namespace SoruCevapPortali.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Add(CategoryModel model)
         {
             if (!ModelState.IsValid)
@@ -52,8 +60,14 @@ namespace SoruCevapPortali.Controllers
             category.Created = DateTime.Now;
             category.Updated = DateTime.Now;
             await _categoryRepository.AddAsync(category);
-            _notyf.Success("Kategori Eklendi.");
 
+            await _notificationService.NotifyActivityAsync(
+                "info",
+                "fa-folder-plus",
+                "Yeni Kategori Eklendi",
+                $"'{category.Name}' kategorisi oluşturuldu.");
+
+            _notyf.Success("Kategori Eklendi.");
             return RedirectToAction("Index");
         }
 
@@ -71,6 +85,7 @@ namespace SoruCevapPortali.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Update(CategoryModel model)
         {
             if (!ModelState.IsValid)
@@ -89,8 +104,15 @@ namespace SoruCevapPortali.Controllers
             category.IsActive = model.IsActive;
             category.Updated = DateTime.Now;
             await _categoryRepository.UpdateAsync(category);
-            _notyf.Success("Kategori Güncellendi.");
 
+            await _notificationService.NotifyActivityAsync(
+                "info",
+                "fa-edit",
+                "Kategori Güncellendi",
+                $"'{category.Name}' kategorisi güncellendi.",
+                updateStats: false);
+
+            _notyf.Success("Kategori Güncellendi.");
             return RedirectToAction("Index");
         }
 
@@ -108,11 +130,18 @@ namespace SoruCevapPortali.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(CategoryModel model)
         {
+            var category = await _categoryRepository.GetByIdAsync(model.Id);
             try
             {
                 await _categoryRepository.DeleteAsync(model.Id);
+                await _notificationService.NotifyActivityAsync(
+                    "danger",
+                    "fa-trash",
+                    "Kategori Silindi",
+                    $"'{category?.Name ?? model.Id.ToString()}' kategorisi silindi.");
                 _notyf.Success("Kategori Silindi.");
             }
             catch

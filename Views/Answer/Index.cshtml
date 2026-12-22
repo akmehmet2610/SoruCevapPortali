@@ -1,5 +1,6 @@
 @{
-    ViewData["Title"] = "Cevap Yönetimi (AJAX)";
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Cevap Yönetimi";
     var questions = ViewBag.Questions as List<SelectListItem> ?? new List<SelectListItem>();
     var selectedQuestionId = (int)(ViewBag.SelectedQuestionId ?? 0);
 }
@@ -8,7 +9,7 @@
     <div class="col-md-8">
         <div class="card shadow">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h3 class="m-0">Cevaplar (AJAX)</h3>
+                <h3 class="m-0">Cevaplar</h3>
                 <div style="min-width: 240px;">
                     <select class="form-control form-control-sm" id="filterQuestionId">
                         <option value="0">Tüm Sorular</option>

@@ -1,0 +1,46 @@
+@model UserRoleAssignModel
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Rol Atama";
+}
+
+<div class="row">
+    <div class="col-md-7">
+        <div class="card shadow">
+            <div class="card-header">
+                <h3 class="m-0"><i class="fas fa-user-shield text-warning mr-2"></i>Rol Atama: @Model.FullName (@Model.UserName)</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="AssignRole" method="post">
+                    <input type="hidden" asp-for="UserId" />
+                    <input type="hidden" asp-for="UserName" />
+                    <input type="hidden" asp-for="FullName" />
+
+                    <p class="text-muted">Bu kullanıcıya atamak istediğiniz rolleri seçiniz:</p>
+
+                    <div class="list-group mb-4">
+                        @for (int i = 0; i < Model.Roles.Count; i++)
+                        {
+                            <label class="list-group-item d-flex align-items-start" style="cursor:pointer;">
+                                <input type="hidden" asp-for="Roles[i].RoleId" />
+                                <input type="hidden" asp-for="Roles[i].RoleName" />
+                                <input type="hidden" asp-for="Roles[i].Description" />
+                                <input asp-for="Roles[i].IsAssigned" class="form-check-input mr-3 mt-1" style="position:static;" />
+                                <div>
+                                    <div class="font-weight-bold">@Model.Roles[i].RoleName</div>
+                                    @if (!string.IsNullOrWhiteSpace(Model.Roles[i].Description))
+                                    {
+                                        <small class="text-muted">@Model.Roles[i].Description</small>
+                                    }
+                                </div>
+                            </label>
+                        }
+                    </div>
+
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i>Rolleri Kaydet</button>
+                    <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

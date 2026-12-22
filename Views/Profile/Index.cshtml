@@ -1,0 +1,169 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Profilim";
+}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="portal-card p-4 text-center mb-4">
+            <img src="~/userPhotos/@Model.User.PhotoUrl" alt="Profil" class="avatar-lg mb-3" />
+            <h4 class="fw-bold mb-1">@Model.User.FullName</h4>
+            <div class="text-muted small mb-2">@@@Model.User.UserName &middot; @Model.User.Email</div>
+
+            <div class="d-flex justify-content-center flex-wrap gap-1 mb-3">
+                @foreach (var role in Model.User.Roles)
+                {
+                    var cls = role == "Admin" ? "bg-danger" : role == "Moderator" ? "bg-warning text-dark" : "bg-primary";
+                    <span class="badge @cls rounded-pill px-3 py-1">@role</span>
+                }
+            </div>
+
+            <div class="row g-2 pt-3 border-top">
+                <div class="col-4">
+                    <div class="fw-bold fs-5 text-primary">@Model.Questions.Count</div>
+                    <div class="small text-muted">Soru</div>
+                </div>
+                <div class="col-4">
+                    <div class="fw-bold fs-5 text-info">@Model.Answers.Count</div>
+                    <div class="small text-muted">Cevap</div>
+                </div>
+                <div class="col-4">
+                    <div class="fw-bold fs-5 text-success">@Model.AcceptedAnswerCount</div>
+                    <div class="small text-muted">Çözüm</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="portal-card p-3">
+            <div class="small text-muted">
+                <i class="far fa-calendar-alt me-2 text-primary"></i>Katılım Tarihi: <strong>@Model.User.Created.ToString("dd.MM.yyyy")</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="portal-card p-4">
+            <ul class="nav nav-pills mb-4 gap-2" id="profileTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabQuestions" type="button">
+                        <i class="fas fa-question-circle me-1"></i>Sorularım (@Model.Questions.Count)
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAnswers" type="button">
+                        <i class="fas fa-reply me-1"></i>Cevaplarım (@Model.Answers.Count)
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabEdit" type="button">
+                        <i class="fas fa-user-edit me-1"></i>Profili Düzenle
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabPassword" type="button">
+                        <i class="fas fa-key me-1"></i>Parola Değiştir
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="tabQuestions">
+                    @if (Model.Questions.Count == 0)
+                    {
+                        <div class="text-center py-4 text-muted">
+                            <p class="mb-2">Henüz bir soru sormadınız.</p>
+                            <a asp-controller="Home" asp-action="AskQuestion" class="btn btn-portal-primary btn-sm">İlk Sorunu Sor</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var q in Model.Questions)
+                            {
+                                <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center gap-3">
+                                    <div>
+                                        <a asp-controller="Home" asp-action="QuestionDetail" asp-route-id="@q.Id" class="fw-bold text-decoration-none text-dark d-block">
+                                            @q.Title
+                                        </a>
+                                        <small class="text-muted">
+                                            <span class="badge bg-light text-primary border me-1">@q.CategoryName</span>
+                                            @q.AnswerCount cevap &middot; @q.Created.ToString("dd.MM.yyyy")
+                                        </small>
+                                    </div>
+                                    <div class="d-flex gap-1 text-nowrap">
+                                        <a asp-controller="Home" asp-action="EditQuestion" asp-route-id="@q.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                        <a asp-controller="Home" asp-action="QuestionDetail" asp-route-id="@q.Id" class="btn btn-sm btn-outline-secondary">Görüntüle</a>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="tab-pane fade" id="tabAnswers">
+                    @if (Model.Answers.Count == 0)
+                    {
+                        <div class="text-center py-4 text-muted">Henüz bir soruya cevap yazmadınız.</div>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-column gap-3">
+                            @foreach (var ans in Model.Answers)
+                            {
+                                <div class="border rounded-3 p-3 @(ans.IsAccepted ? "border-success bg-success bg-opacity-10" : "")">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <a asp-controller="Home" asp-action="QuestionDetail" asp-route-id="@ans.QuestionId" class="fw-bold text-decoration-none">
+                                            @ans.QuestionTitle
+                                        </a>
+                                        @if (ans.IsAccepted)
+                                        {
+                                            <span class="badge bg-success"><i class="fas fa-check me-1"></i>Kabul Edildi</span>
+                                        }
+                                    </div>
+                                    <p class="small mb-1 text-dark">@ans.Content</p>
+                                    <small class="text-muted">@ans.Created.ToString("dd.MM.yyyy HH:mm")</small>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="tab-pane fade" id="tabEdit">
+                    <form asp-action="UpdateProfile" method="post" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Adı Soyadı</label>
+                            <input type="text" name="FullName" value="@Model.User.FullName" class="form-control" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">E-Posta</label>
+                            <input type="email" name="Email" value="@Model.User.Email" class="form-control" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Profil Fotoğrafı</label>
+                            <input type="file" name="PhotoFile" class="form-control" accept="image/*" />
+                        </div>
+                        <button type="submit" class="btn btn-portal-primary">Bilgileri Güncelle</button>
+                    </form>
+                </div>
+
+                <div class="tab-pane fade" id="tabPassword">
+                    <form asp-action="ChangePassword" method="post">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Mevcut Parola</label>
+                            <input type="password" name="CurrentPassword" class="form-control" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Yeni Parola</label>
+                            <input type="password" name="NewPassword" class="form-control" minlength="4" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Yeni Parola Tekrar</label>
+                            <input type="password" name="ConfirmNewPassword" class="form-control" minlength="4" required />
+                        </div>
+                        <button type="submit" class="btn btn-portal-primary">Parolayı Değiştir</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

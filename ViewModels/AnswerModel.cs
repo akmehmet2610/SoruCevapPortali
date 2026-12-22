@@ -15,7 +15,9 @@ namespace SoruCevapPortali.ViewModels
         public int QuestionId { get; set; }
         public string? QuestionTitle { get; set; }
 
-        public int UserId { get; set; }
+        public string UserId { get; set; } = string.Empty;
         public string? UserName { get; set; }
+        public string? UserFullName { get; set; }
+        public string? UserPhotoUrl { get; set; }
     }
 }
